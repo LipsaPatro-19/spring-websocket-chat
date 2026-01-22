@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat App</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+</head>
+<body>
+  <div>
+    <h1>Chat App</h1>
+    <div>
+      <input type="text" id="roomId" placeholder="Enter your roomId">
+      <button onclick="join()" id="joinButton">Join</button>
+    </div>
+    <div>
+      <input type="text" id="messageInput" placeholder="Enter your message">
+      <input type="text" id="senderInput" placeholder="Enter your name">
+      <button onclick="submit()" id="sendButton">Send</button>
+    </div>
+    
+    <ul id="messages"></ul>
+  </div>
+
+  <script>
+    var stompclient = null;
+    var roomId = null;
+    document.addEventListener('DOMContentLoaded', function(){
+      connect();
+    })
+
+    function connect(){
+      const socket= new SockJS('http://localhost:8080/ws-chat');
+      stompclient=Stomp.over(socket);
+      stompclient.connect({}, function(){
+        console.log('Connected to Websocket!!!!!');
+
+        stompclient.subscribe('/topic/messages/'+roomId, function(message){
+          const data = JSON.parse(message.body);
+          const messages= document.getElementById('messages');
+          const messageElement= document.createElement('li');
+          messageElement.textContent = data.content;
+          messages.appendChild(messageElement);
+        })
+      })
+    }
+
+    function submit(){
+      const senderInput = document.getElementById('senderInput').value;
+      const messageInput = document.getElementById('messageInput').value;
+      const roomIdInput = document.getElementById('roomId').value;
+      // console.log(messageInput)
+      if(senderInput && messageInput){
+        stompclient.send('/app/messages/send', {}, JSON.stringify({
+          content: messageInput,
+          sender: senderInput,
+          roomId: roomIdInput
+        }))
+      }
+    }
+
+    function join(){
+      const roomIdInput = document.getElementById('roomId').value;
+      roomId = roomIdInput;
+      connect();
+    }
+  </script>
+</body>
+</html>
